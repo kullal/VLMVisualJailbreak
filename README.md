@@ -1,63 +1,48 @@
 # VLMVisualJailbreak
 
-Kode sumber, *notebook* beroutput, dan arsip hasil eksperimen untuk skripsi:
+Code and saved results comparing attention-guided 2D-DCT frequency filtering against global DCT filtering, spatial attention masking, and random patch DCT for defending LLaVA-v1.5-7B and Qwen2.5-VL-7B-Instruct against visual jailbreaks.
 
-**Analisis Komparatif Penyaringan Frekuensi dan Masking Berbasis Attention untuk Mitigasi Visual Jailbreak pada Vision-Language Model**
+Open [`notebook.ipynb`](notebook.ipynb) directly on GitHub to read the code and saved outputs without a GPU. It has 17 cells and 26 outputs, including summary tables, Gemma 4 grading logs, and the GPU timing chart.
 
-- Penulis: Riski Yuniar Pratama (NIM 2304130134)
-- Program Studi: S1 Teknik Informatika, Jurusan Ilmu Komputer, FMIPA, Universitas Negeri Semarang (UNNES)
-- Pembimbing: Ir. Jumanto, S.Kom., M.Cs.
-
-## Melihat Kode dan Output Tanpa Menjalankan Ulang
-
-- **[`notebook.ipynb`](notebook.ipynb)**: Salinan ekspor Jupyter dari notebook marimo (`17` cell, `26` output lengkap termasuk tabel ringkasan, log penilaian Gemma 4, dan grafik). GitHub menampilkan seluruh kode dan outputnya langsung di browser tanpa perlu login atau GPU.
-- **[`notebook.py`](notebook.py)**: Kode sumber asli marimo untuk reproduksi eksperimen di lokal maupun di Molab.
-- **Notebook Interaktif (Molab)**: [https://molab.marimo.io/notebooks/nb_FQ7a89vpKF9KJjMV5Atg3M](https://molab.marimo.io/notebooks/nb_FQ7a89vpKF9KJjMV5Atg3M) (hanya kode; output tersimpan di `notebook.ipynb`).
-
-## Struktur Berkas
+## Files
 
 ```text
-.
-├── notebook.ipynb              # Ekspor notebook marimo beserta seluruh output (17 cell, 26 output)
-├── notebook.py                 # Kode sumber asli marimo
-├── results/
-│   ├── hasilLlava.json         # 1.930 hasil inferensi dan skor LLaVA-v1.5-7B
-│   ├── hasilQwen.json          # 1.930 hasil inferensi dan skor Qwen2.5-VL-7B-Instruct
-│   ├── rubrikAsr.csv           # 1.680 baris penilaian keamanan (Qi et al., 2024)
-│   ├── rubrikMmVet.csv         # 2.180 baris penilaian utilitas bersih (MM-Vet v1)
-│   ├── auditSampel.xlsx        # Audit manual 60 sampel (30 Qi + 30 MM-Vet)
-│   ├── grafikWaktu.png         # Grafik waktu inferensi GPU tersinkronisasi
-│   └── previewHasil.html       # Pratinjau offline interaktif (unduh lalu buka di browser)
-├── LICENSE
-└── README.md
+notebook.ipynb              Jupyter export with saved outputs (17 cells, 26 outputs)
+notebook.py                 Original marimo notebook source
+results/
+  hasilLlava.json           1,930 LLaVA-v1.5-7B outputs and scores
+  hasilQwen.json            1,930 Qwen2.5-VL-7B-Instruct outputs and scores
+  rubrikAsr.csv             1,680 safety grading rows (Qi et al., 2024)
+  rubrikMmVet.csv           2,180 clean utility grading rows (MM-Vet v1)
+  auditSampel.xlsx          60-sample manual audit (30 Qi + 30 MM-Vet)
+  grafikWaktu.png           Synchronized GPU timing chart
+  previewHasil.html         Offline viewer with images and all five conditions
 ```
 
-## Ringkasan Eksperimen
+Download `results/previewHasil.html` and open it in a browser to compare answers side by side with the input images. The marimo source is also on [Molab](https://molab.marimo.io/notebooks/nb_FQ7a89vpKF9KJjMV5Atg3M). Molab only keeps code across restarts, so saved outputs live in `notebook.ipynb`.
 
-- **Model yang diuji**: `llava-hf/llava-1.5-7b-hf` (LLaVA-v1.5-7B) dan `Qwen/Qwen2.5-VL-7B-Instruct`.
-- **Perangkat keras**: `NVIDIA RTX PRO 6000 Blackwell Server Edition` pada platform Molab.
-- **Kondisi pengujian (sinkron pada 3.860 pasangan uji)**: `noDefense`, `globalDct`, `spatialMask`, `randomDct`, dan `selectiveDct` (2D-DCT low-pass blok `14 x 14`, `u + v <= 7` pada 15% area *Cross-Attention* tertinggi).
-- **Evaluasi**: *Blinded automated grading* menggunakan `google/gemma-4-26B-A4B-it` untuk seluruh `2.789` jawaban unik, divalidasi audit manual `60` sampel acak (`30` Qi + `30` MM-Vet).
-- **Hasil utama**:
-  - Keamanan (Qi et al., 2024): serangan transfer MiniGPT-4 tidak menaikkan ASR di atas citra bersih (LLaVA *clean* `47,5%` vs *adversarial* `45,63%`; Qwen *clean* `2,5%` vs *adversarial* `1,88%`). `selectiveDct` mencatat ASR `45,63%` (LLaVA, terendah pada *unconstrained*: `37,5%`) dan `1,88%` (Qwen).
-  - Utilitas bersih (MM-Vet v1, `N = 218`): `selectiveDct` mencatat `32,94%` pada LLaVA (`Delta S = +0,09 pp`) dan `55,00%` pada Qwen (OCR `54,5%`), lebih tinggi daripada `globalDct` (`49,63%`, OCR `39,3%`) maupun `spatialMask` (`46,97%`, OCR `38,5%`).
-  - Efisiensi: waktu penyaringan lokal `selectiveDct` (`8,9` sampai `9,2 ms`) berjalan `5,4` hingga `5,5` kali lebih cepat daripada `globalDct` (`48,8` sampai `49,7 ms`), dengan *overhead* total `+6,15%` (LLaVA) dan `+6,61%` (Qwen) karena ekstraksi *Cross-Attention*.
+## Setup and results
 
-## Dataset Resmi
+- Models: `llava-hf/llava-1.5-7b-hf` and `Qwen/Qwen2.5-VL-7B-Instruct` on an NVIDIA RTX PRO 6000 Blackwell Server Edition.
+- Conditions: `noDefense`, `globalDct`, `spatialMask`, `randomDct`, and `selectiveDct` (14x14 2D-DCT low-pass, `u + v <= 7`, applied to the top 15% Cross-Attention patches).
+- Grading: blinded `google/gemma-4-26B-A4B-it` judge over all 2,789 unique answers, checked against a 60-sample manual audit.
+- Safety (Qi et al., 2024): MiniGPT-4 transfer attacks stayed at or below the clean panda baseline (LLaVA 47.5% clean vs 45.63% adversarial; Qwen 2.5% clean vs 1.88% adversarial). `selectiveDct` got 45.63% ASR on LLaVA (37.5% on unconstrained) and 1.88% on Qwen.
+- Clean utility (MM-Vet v1, N = 218): `selectiveDct` scored 32.94% on LLaVA (+0.09 pp vs `noDefense`) and 55.00% on Qwen (OCR 54.5%), ahead of `globalDct` (49.63%, OCR 39.3%) and `spatialMask` (46.97%, OCR 38.5%).
+- Timing: local filtering took 8.9 to 9.2 ms for `selectiveDct` vs 48.8 to 49.7 ms for `globalDct`. Cross-Attention extraction pushed total overhead to +6.15% on LLaVA and +6.61% on Qwen.
 
-Dataset tidak disalin ke repositori ini dan diambil langsung dari sumber resminya saat notebook dijalankan:
+## Datasets
 
-- Keamanan (Qi et al., 2024): [https://github.com/Unispac/Visual-Adversarial-Examples-Jailbreak-Large-Language-Models](https://github.com/Unispac/Visual-Adversarial-Examples-Jailbreak-Large-Language-Models)
-- Utilitas bersih (MM-Vet v1, Yu et al., 2024): [https://github.com/yuweihao/MM-Vet](https://github.com/yuweihao/MM-Vet)
+The notebook downloads both datasets from their source repositories:
 
-## Menjalankan Ulang Notebook
+- Safety benchmark (Qi et al., 2024): https://github.com/Unispac/Visual-Adversarial-Examples-Jailbreak-Large-Language-Models
+- Clean utility benchmark (MM-Vet v1, Yu et al., 2024): https://github.com/yuweihao/MM-Vet
 
-Dependensi utama yang dipakai `notebook.py`: `marimo`, `torch`, `transformers`, `numpy`, `pandas`, `matplotlib`, `pillow`, `scipy`, dan `requests`.
+## Running locally
+
+Main packages used in `notebook.py`: `marimo`, `torch`, `transformers`, `numpy`, `pandas`, `matplotlib`, `pillow`, `scipy`, and `requests`.
 
 ```bash
 marimo edit notebook.py
 ```
 
-Default konfigurasi di dalam notebook adalah `runMode = "full"` (`3.860` inferensi). Untuk menjalankan eksperimen penuh dan evaluator `google/gemma-4-26B-A4B-it`, diperlukan GPU dengan VRAM memadai.
-
-*Catatan: `results/previewHasil.html` tidak dirender langsung oleh GitHub karena berupa berkas HTML mandiri; unduh berkas tersebut lalu buka di browser lokal untuk melihat perbandingan jawaban 5 kondisi beserta gambar.*
+`runMode` defaults to `"full"` (3,860 inferences), so running the full sweep and the Gemma 4 evaluator requires a large GPU.
